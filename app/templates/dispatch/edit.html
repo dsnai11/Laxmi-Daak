@@ -111,6 +111,7 @@
             {% for branch in branches %}
             <option value="{{ branch.id }}" 
                     data-phone="{{ branch.phone or '' }}" 
+                    data-email="{{ branch.email or '' }}"
                     data-address="{% if branch.address %}{{ branch.address }}{% if branch.city %}, {{ branch.city }}{% endif %}{% if branch.state %}, {{ branch.state }}{% endif %}{% if branch.pincode %} - {{ branch.pincode }}{% endif %}{% endif %}"
                     data-state="{{ branch.state|escape }}"
                     {% if parcel.receiver_branch_id == branch.id %}selected{% endif %} style="background: var(--bg-primary); color: var(--text-primary);">{{ branch.name }}</option>
@@ -898,8 +899,10 @@ document.addEventListener('blur', function(e) {
             
             if (rName) rName.value = data.name || '';
             if (rPhone) rPhone.value = data.phone || '';
-            if (rAddress && data.address) rAddress.value = data.address;
-            if (rBranch && data.branch_id) rBranch.value = data.branch_id;
+            // A Destination Branch already chosen on the form stays (with its address)
+            const branchChosen = rBranch && rBranch.value;
+            if (rAddress && data.address && !branchChosen) rAddress.value = data.address;
+            if (rBranch && data.branch_id && !branchChosen) rBranch.value = data.branch_id;
           }
         })
         .catch(err => console.error('Lookup user failed:', err));
