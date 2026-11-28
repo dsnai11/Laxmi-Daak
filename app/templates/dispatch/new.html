@@ -1027,8 +1027,10 @@ document.addEventListener('blur', function(e) {
             
             if (rName) rName.value = data.name || '';
             if (rPhone) rPhone.value = data.phone || '';
-            if (rAddress && data.address) rAddress.value = data.address;
-            if (rBranch && data.branch_id) rBranch.value = data.branch_id;
+            // A Destination Branch already chosen on the form stays (with its address)
+            const branchChosen = rBranch && rBranch.value;
+            if (rAddress && data.address && !branchChosen) rAddress.value = data.address;
+            if (rBranch && data.branch_id && !branchChosen) rBranch.value = data.branch_id;
           }
         })
         .catch(err => console.error('Lookup user failed:', err));
