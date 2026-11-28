@@ -1,0 +1,32 @@
+{# Ask again before saving when the receiver looks like it belongs to another branch #}
+<script id="destinationCheck">
+(function () {
+  const select = document.querySelector('select[name="receiver_branch_id"]');
+  if (!select || !select.form) return;
+
+  const clean = (text) => (text || '').trim().toLowerCase();
+  const field = (name) => clean((document.querySelector('input[name="' + name + '"]') || {}).value);
+
+  select.form.addEventListener('submit', function (event) {
+    const chosen = select.options[select.selectedIndex];
+    if (!chosen || !chosen.value) return;
+
+    const branches = Array.from(select.options).filter((o) => o.value);
+    const name = field('receiver_name');
+    const email = field('receiver_email');
+    const emailOf = (o) => clean(o.getAttribute('data-email'));
+
+    const namedBranch = name !== clean(chosen.text) && branches.find((o) => clean(o.text) === name);
+    const emailBranch = email && email !== emailOf(chosen) && branches.find((o) => emailOf(o) === email);
+
+    const problems = [];
+    if (namedBranch) problems.push('Receiver Name "' + namedBranch.text.trim() + '" branch ka naam hai.');
+    if (emailBranch) problems.push('Receiver Email "' + email + '" ' + emailBranch.text.trim() + ' branch ka hai.');
+    if (!problems.length) return;
+
+    const message = 'Destination Branch "' + chosen.text.trim() + '" chuni gayi hai, lekin:\n\n' +
+      problems.join('\n') + '\n\nKya Destination Branch sahi hai? Save karne ke liye OK, badalne ke liye Cancel.';
+    if (!window.confirm(message)) event.preventDefault();
+  });
+})();
+</script>
