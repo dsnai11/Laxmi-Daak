@@ -370,6 +370,80 @@ def overdue_list():
 
     return render_template('dispatch/overdue.html', parcels=parcels, overdue_count=overdue_count)
 
+@dispatch_bp.route('/overdue/export')
+@login_required
+@permission_required('can_overdue')
+def overdue_export():
+    """Excel download of exactly the parcels shown on the Overdue Parcels page."""
+    from datetime import date
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from io import BytesIO
+
+    today = date.today()
+
+    query = Parcel.query.filter(
+        Parcel.due_date != None,
+        Parcel.due_date < today,
+        Parcel.status.in_(['pending', 'in_transit'])
+    ).filter((Parcel.is_archived == False) | (Parcel.is_archived == None))
+
+    scope = get_user_parcel_filter(current_user)
+    if scope is not None:
+        query = query.filter(scope)
+
+    parcels = query.order_by(Parcel.due_date.asc()).all()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Overdue Parcels"
+
+    headers = [
+        'Tracking Number', 'Sender Name', 'Sender Phone', 'Receiver Name', 'Receiver Phone',
+        'Due Date', 'Days Overdue', 'Current Location', 'Status'
+    ]
+    ws.append(headers)
+
+    header_fill = PatternFill(start_color="0D1B2A", end_color="0D1B2A", fill_type="solid")
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    for col_num in range(1, len(headers) + 1):
+        cell = ws.cell(row=1, column=col_num)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    for p in parcels:
+        days_overdue = (today - p.due_date).days
+        ws.append([
+            p.tracking_number,
+            p.sender_name,
+            p.sender_phone or '',
+            p.receiver_name,
+            p.receiver_phone or '',
+            p.due_date.strftime('%Y-%m-%d'),
+            days_overdue,
+            p.current_branch.name if p.current_branch else '',
+            p.status_label
+        ])
+
+    for col in ws.columns:
+        max_len = max(len(str(cell.value or '')) for cell in col)
+        col_letter = openpyxl.utils.get_column_letter(col[0].column)
+        ws.column_dimensions[col_letter].width = max(max_len + 3, 12)
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    filename = f"overdue_parcels_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    from flask import send_file
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=filename,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+
 @dispatch_bp.route('/overdue/send-alerts', methods=['POST'])
 @login_required
 @permission_required('can_overdue')

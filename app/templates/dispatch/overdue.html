@@ -22,13 +22,20 @@
         </div>
       </div>
     </div>
-    {% if overdue_count > 0 and current_user.role in ['superadmin', 'manager'] %}
-    <form method="POST" action="{{ url_for('dispatch.trigger_overdue_alerts') }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-      <button type="submit" class="btn" style="background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(239,68,68,0.2); transition: all 0.3s;">
-        ✉️ Send Overdue Alerts
-      </button>
-    </form>
+    {% if overdue_count > 0 %}
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a href="{{ url_for('dispatch.overdue_export') }}" class="btn" style="background: #fff; color: #ef4444; border: 1px solid rgba(239,68,68,0.35); padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; text-decoration: none;">
+        📥 Download Excel
+      </a>
+      {% if current_user.role in ['superadmin', 'manager'] %}
+      <form method="POST" action="{{ url_for('dispatch.trigger_overdue_alerts') }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn" style="background: linear-gradient(135deg, #ef4444, #b91c1c); color: white; border: none; padding: 10px 20px; border-radius: 6px; font-weight: 600; cursor: pointer; display: flex; align-items: center; gap: 8px; box-shadow: 0 4px 12px rgba(239,68,68,0.2); transition: all 0.3s;">
+          ✉️ Send Overdue Alerts
+        </button>
+      </form>
+      {% endif %}
+    </div>
     {% endif %}
   </div>
 
