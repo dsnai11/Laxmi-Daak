@@ -95,7 +95,13 @@ def add_branch():
     existing = Branch.query.filter_by(branch_code=branch_code).first()
     if existing:
         return jsonify({'success': False, 'message': f'Branch Code "{branch_code}" already exists'}), 400
-        
+
+    if email:
+        from sqlalchemy import func
+        dup_branch = Branch.query.filter(func.lower(Branch.email) == email.lower()).first()
+        if dup_branch:
+            return jsonify({'success': False, 'message': f'Email "{email}" is already used by branch "{dup_branch.name}" ({dup_branch.branch_code}). Each branch needs its own contact e-mail.'}), 400
+
     branch = Branch(
         branch_code=branch_code,
         name=name,
@@ -149,7 +155,13 @@ def edit_branch(branch_id):
         existing = Branch.query.filter(Branch.branch_code == new_code, Branch.id != branch.id).first()
         if existing:
             return jsonify({'success': False, 'message': f'Branch Code "{new_code}" is already in use by another branch'}), 400
-            
+
+    if email and email.lower() != (branch.email or '').lower():
+        from sqlalchemy import func
+        dup_branch = Branch.query.filter(func.lower(Branch.email) == email.lower(), Branch.id != branch.id).first()
+        if dup_branch:
+            return jsonify({'success': False, 'message': f'Email "{email}" is already used by branch "{dup_branch.name}" ({dup_branch.branch_code}). Each branch needs its own contact e-mail.'}), 400
+
     old_details = f'{branch.branch_code} - {branch.name} ({branch.city}, {branch.state})'
     
     branch.branch_code = new_code
@@ -270,7 +282,12 @@ def add_account():
     from sqlalchemy import func
     if User.query.filter(func.lower(User.username) == username.lower()).first():
         return jsonify({'success': False, 'message': f'Username "{username}" already exists'}), 400
-        
+
+    if email:
+        dup_email_user = User.query.filter(func.lower(User.email) == email.lower()).first()
+        if dup_email_user:
+            return jsonify({'success': False, 'message': f'Email "{email}" is already used by account "{dup_email_user.username}". Each account needs its own contact e-mail.'}), 400
+
     # Auto-create branch if role is manager / branch_login and no branch_id selected
     if role in ('manager', 'branch_login') and not branch_id:
         branch_code = username.upper()
@@ -356,8 +373,14 @@ def edit_account(user_id):
         if existing:
             return jsonify({'success': False, 'message': f'Username "{new_username}" is taken'}), 400
         user.username = new_username
-        
-    user.email = data.get('email', user.email)
+
+    new_email = (data.get('email') if data.get('email') is not None else user.email) or ''
+    new_email = new_email.strip()
+    if new_email and new_email.lower() != (user.email or '').lower():
+        dup_email_user = User.query.filter(func.lower(User.email) == new_email.lower(), User.id != user.id).first()
+        if dup_email_user:
+            return jsonify({'success': False, 'message': f'Email "{new_email}" is already used by account "{dup_email_user.username}". Each account needs its own contact e-mail.'}), 400
+    user.email = new_email
     user.phone = data.get('phone', user.phone)
     user.role = data.get('role', user.role)
     user.branch_id = data.get('branch_id', type=int) or user.branch_id

@@ -57,6 +57,21 @@ def import_branches_from_excel(file_path):
             branch_username = clean_name.capitalize()
             default_password = f"{branch_username}@{pincode}" if pincode else f"{branch_username}@123"
 
+            # Don't let two branches share one contact e-mail — keep the first one that
+            # claimed it and leave this row's e-mail blank (the branch is still created).
+            if email:
+                from sqlalchemy import func
+                dup_user = User.query.filter(
+                    func.lower(User.email) == email.lower(),
+                    User.username != branch_username
+                ).first()
+                if dup_user:
+                    results['errors'].append(
+                        f"Row {row_idx} ({branch_code}): e-mail '{email}' is already used by "
+                        f"'{dup_user.username}' — left blank for this branch to avoid a duplicate contact e-mail"
+                    )
+                    email = ''
+
             # Upsert branch
             existing = Branch.query.filter_by(branch_code=branch_code).first()
             if existing:
