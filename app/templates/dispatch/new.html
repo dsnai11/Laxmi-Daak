@@ -442,29 +442,58 @@ function selectReceiverUser(selectEl) {
       if (deptSelect) deptSelect.value = departmentId;
     }
     
-    if (branchId) {
+    if (branchId || name) {
       const branchSelect = document.getElementById('receiverBranchSelect') || document.querySelector('select[name="receiver_branch_id"]');
       if (branchSelect) {
         let foundOpt = null;
-        for (let i = 0; i < branchSelect.options.length; i++) {
-          if (String(branchSelect.options[i].value) === String(branchId)) {
-            branchSelect.selectedIndex = i;
-            foundOpt = branchSelect.options[i];
-            break;
+        let matchedByName = false;
+
+        // Prefer matching by the branch's own NAME: for a branch-login entry
+        // (e.g. "DAMOH (MP)") this is always the account's real branch,
+        // whereas its stored branch_id can be wrong for older accounts
+        // whose branch was reassigned without keeping branch_id in sync
+        // (see scripts/diagnose_user_branch_mismatch.py). Only fall back to
+        // branch_id when no destination branch has that exact name — e.g.
+        // an ordinary employee whose own name isn't a branch name at all.
+        const normalizedName = name.trim().toLowerCase().replace(/\s+/g, ' ');
+        if (normalizedName) {
+          for (let i = 0; i < branchSelect.options.length; i++) {
+            const optText = branchSelect.options[i].text.trim().toLowerCase().replace(/\s+/g, ' ');
+            if (optText === normalizedName) {
+              branchSelect.selectedIndex = i;
+              foundOpt = branchSelect.options[i];
+              matchedByName = true;
+              break;
+            }
           }
         }
+
+        if (!foundOpt && branchId) {
+          for (let i = 0; i < branchSelect.options.length; i++) {
+            if (String(branchSelect.options[i].value) === String(branchId)) {
+              branchSelect.selectedIndex = i;
+              foundOpt = branchSelect.options[i];
+              break;
+            }
+          }
+        }
+
         if (foundOpt) {
           const branchPhone = foundOpt.getAttribute('data-phone') || '';
           const branchEmail = foundOpt.getAttribute('data-email') || '';
           const branchAddr = foundOpt.getAttribute('data-address') || '';
-          
-          if (rPhoneInput && (!rPhoneInput.value || !phone) && branchPhone) {
+
+          // When we matched by name, the phone/email/address already filled
+          // in above came from the account's own (possibly wrong) branch_id
+          // relationship, same as branchId was — so the correct branch's own
+          // contact details always win here, not just when a field is blank.
+          if (rPhoneInput && (matchedByName || !rPhoneInput.value || !phone) && branchPhone) {
             rPhoneInput.value = branchPhone;
           }
-          if (rEmailInput && (!rEmailInput.value || !email.includes('@')) && branchEmail && branchEmail.includes('@')) {
+          if (rEmailInput && (matchedByName || !rEmailInput.value || !email.includes('@')) && branchEmail && branchEmail.includes('@')) {
             rEmailInput.value = branchEmail;
           }
-          if (rAddress && (!rAddress.value || !address) && branchAddr) {
+          if (rAddress && (matchedByName || !rAddress.value || !address) && branchAddr) {
             rAddress.value = branchAddr;
           }
           
