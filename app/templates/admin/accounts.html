@@ -490,7 +490,8 @@
               <td style="padding: 7px 8px; text-align: right; white-space: nowrap; width: 145px; min-width: 145px; vertical-align: middle;">
                 <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; white-space: nowrap;">
                   <button type="button"
-                          onclick="openEditAccount('{{ acc.id }}', '{{ acc.name|escape }}', '{{ acc.username|escape }}', '{{ acc.role }}', '{{ acc.branch_id or '' }}', '{{ acc.department_id or '' }}', '{{ acc.email|escape }}', '{{ acc.phone|escape }}', '{{ acc.branch.address|escape if acc.branch else '' }}', '{{ acc.effective_permissions_string() }}')"
+                          onclick="openEditAccount('{{ acc.id }}', '{{ acc.name|escape }}', '{{ acc.username|escape }}', '{{ acc.role }}', '{{ acc.branch_id or '' }}', '{{ acc.department_id or '' }}', '{{ acc.email|escape }}', '{{ acc.phone|escape }}', '{{ (acc.branch.address or '')|replace('',' ')|replace('
+',' ')|escape if acc.branch else '' }}', '{{ acc.effective_permissions_string() }}')"
                           class="action-pill-btn edit-pill"
                           title="Edit Account Details">
                     <span>✏️</span> <span>Edit</span>
@@ -596,7 +597,8 @@
               <td style="padding: 8px 10px; text-align: right; white-space: nowrap; width: 130px; vertical-align: middle;">
                 <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap;">
                   <button type="button"
-                          onclick="openEditBranch('{{ b.id }}', '{{ b.branch_code|escape }}', '{{ b.name|escape }}', '{{ b.city|escape }}', '{{ b.state|escape }}', '{{ b.address|escape }}', '{{ b.pincode|escape }}', '{{ b.phone|escape }}', '{{ b.email|escape }}')"
+                          onclick="openEditBranch('{{ b.id }}', '{{ b.branch_code|escape }}', '{{ b.name|escape }}', '{{ b.city|escape }}', '{{ b.state|escape }}', '{{ (b.address or '')|replace('',' ')|replace('
+',' ')|escape }}', '{{ b.pincode|escape }}', '{{ b.phone|escape }}', '{{ b.email|escape }}')"
                           class="action-pill-btn edit-pill"
                           title="Edit Branch">
                     <span>✏️</span> <span>Edit</span>
