@@ -490,7 +490,8 @@
               <td style="padding: 7px 8px; text-align: right; white-space: nowrap; width: 145px; min-width: 145px; vertical-align: middle;">
                 <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 3px; white-space: nowrap;">
                   <button type="button"
-                          onclick="openEditAccount('{{ acc.id }}', '{{ acc.name|escape }}', '{{ acc.username|escape }}', '{{ acc.role }}', '{{ acc.branch_id or '' }}', '{{ acc.department_id or '' }}', '{{ acc.email|escape }}', '{{ acc.phone|escape }}', '{{ (acc.branch.address or '')|replace('',' ')|replace('
+                          onclick="openEditAccount('{{ acc.id }}', '{{ acc.name|escape }}', '{{ acc.username|escape }}', '{{ acc.role }}', '{{ acc.branch_id or '' }}', '{{ acc.department_id or '' }}', '{{ acc.email|escape }}', '{{ acc.phone|escape }}', '{{ (acc.branch.address or '')|replace('
+',' ')|replace('
 ',' ')|escape if acc.branch else '' }}', '{{ acc.effective_permissions_string() }}')"
                           class="action-pill-btn edit-pill"
                           title="Edit Account Details">
@@ -553,6 +554,11 @@
       </button>
     </div>
 
+    <div style="margin-bottom: 12px;">
+      <input type="text" id="branchSearchInput" placeholder="🔍 Search branch by code, name, city, state, address, email or phone..." oninput="filterBranchRows(this.value)" style="width: 100%; max-width: 480px; padding: 9px 12px; border: 1px solid var(--glass-border, #e2e8f0); border-radius: 8px; font-size: 13px; background: var(--bg-card, #fff); color: var(--text-primary, #0f172a);">
+      <span id="branchSearchCount" style="margin-left: 10px; font-size: 12px; color: var(--text-muted, #64748b);"></span>
+    </div>
+
     <div class="glass-card" style="border-radius: 12px; overflow: hidden; padding: 0; border: 1px solid rgba(226, 232, 240, 0.9); box-shadow: 0 2px 10px rgba(0, 0, 0, 0.04);">
       <div class="table-responsive" style="overflow-x: auto; width: 100%;">
         <table class="data-table" style="width: 100%; text-align: left; border-collapse: collapse;">
@@ -597,7 +603,8 @@
               <td style="padding: 8px 10px; text-align: right; white-space: nowrap; width: 130px; vertical-align: middle;">
                 <div style="display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; white-space: nowrap;">
                   <button type="button"
-                          onclick="openEditBranch('{{ b.id }}', '{{ b.branch_code|escape }}', '{{ b.name|escape }}', '{{ b.city|escape }}', '{{ b.state|escape }}', '{{ (b.address or '')|replace('',' ')|replace('
+                          onclick="openEditBranch('{{ b.id }}', '{{ b.branch_code|escape }}', '{{ b.name|escape }}', '{{ b.city|escape }}', '{{ b.state|escape }}', '{{ (b.address or '')|replace('
+',' ')|replace('
 ',' ')|escape }}', '{{ b.pincode|escape }}', '{{ b.phone|escape }}', '{{ b.email|escape }}')"
                           class="action-pill-btn edit-pill"
                           title="Edit Branch">
@@ -1093,6 +1100,19 @@ function submitAddAccount(e) {
     }
   })
   .catch(err => alert("An error occurred"));
+}
+
+function filterBranchRows(query) {
+  const q = (query || '').trim().toLowerCase();
+  const rows = document.querySelectorAll('tr.branch-row');
+  let shown = 0;
+  rows.forEach(row => {
+    const hit = !q || row.textContent.toLowerCase().includes(q);
+    row.style.display = hit ? '' : 'none';
+    if (hit) shown++;
+  });
+  const counter = document.getElementById('branchSearchCount');
+  if (counter) counter.textContent = q ? `${shown} of ${rows.length} branches` : '';
 }
 
 function openEditAccount(id, name, username, role, branchId, departmentId, email, phone, branchAddress, permissionsStr) {
