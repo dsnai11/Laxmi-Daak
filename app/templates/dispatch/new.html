@@ -455,16 +455,26 @@ function selectReceiverUser(selectEl) {
         // (see scripts/diagnose_user_branch_mismatch.py). Only fall back to
         // branch_id when no destination branch has that exact name — e.g.
         // an ordinary employee whose own name isn't a branch name at all.
-        const normalizedName = name.trim().toLowerCase().replace(/\s+/g, ' ');
-        if (normalizedName) {
+        // Accounts are often named with a state suffix ("SATNA (MP)") while the
+        // branch is just "SATNA", so compare the base name with brackets and
+        // punctuation removed. An exact name match still wins when there is one.
+        const spaced = (s) => (s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        const baseKey = (s) => (s || '').toLowerCase().replace(/\([^)]*\)/g, '').replace(/[^a-z0-9]/g, '');
+        const wantExact = spaced(name);
+        const wantKey = baseKey(name);
+        if (wantKey) {
+          let exactIdx = -1;
+          let keyIdx = -1;
           for (let i = 0; i < branchSelect.options.length; i++) {
-            const optText = branchSelect.options[i].text.trim().toLowerCase().replace(/\s+/g, ' ');
-            if (optText === normalizedName) {
-              branchSelect.selectedIndex = i;
-              foundOpt = branchSelect.options[i];
-              matchedByName = true;
-              break;
-            }
+            const optText = branchSelect.options[i].text;
+            if (spaced(optText) === wantExact) { exactIdx = i; break; }
+            if (keyIdx < 0 && baseKey(optText) === wantKey) keyIdx = i;
+          }
+          const pick = exactIdx >= 0 ? exactIdx : keyIdx;
+          if (pick >= 0) {
+            branchSelect.selectedIndex = pick;
+            foundOpt = branchSelect.options[pick];
+            matchedByName = true;
           }
         }
 
