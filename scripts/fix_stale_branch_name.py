@@ -12,10 +12,21 @@ This script recomputes branch_name/branch_code from the user's real
 branch_id for every account, and reports any account where they were
 wrong before fixing it. It never changes branch_id itself.
 
+*** DO NOT run --apply yet. ***
+A dry run on production (2026-12-03) showed branch_id ITSELF is wrong for
+many accounts (not just branch_name/branch_code), likely from the original
+bulk import -- e.g. the Sujangarh login's branch_id pointed at Sri
+Ganganagar's branch row, not Sujangarh's. Applying this script as-is would
+make the (wrong) branch_name match the (wrong) branch_id, hiding the real
+problem instead of fixing it. Run scripts/diagnose_user_branch_mismatch.py
+first (read-only) and have a human confirm the right branch_id for every
+account it flags before correcting branch_id by hand (Accounts -> Edit) or
+writing a second, narrowly-targeted script for the confirmed cases.
+
 Usage (run on the server, inside the app's venv, from the app directory):
 
     venv/bin/python scripts/fix_stale_branch_name.py            # dry run
-    venv/bin/python scripts/fix_stale_branch_name.py --apply     # saves the fix
+    venv/bin/python scripts/fix_stale_branch_name.py --apply     # DO NOT RUN YET -- see above
 
 Always take a database backup first (see Handover.md section 7) and run the
 dry run before --apply.
