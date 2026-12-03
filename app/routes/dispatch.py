@@ -1162,8 +1162,9 @@ def bulk_dispatch():
                 desc = str(row_dict.get('item description') or '').strip()
                 b_code = str(row_dict.get('receiver branch code') or '').strip().upper()
 
-                # If all primary parcel fields are empty, this is a blank/trailing row
-                if not s_name and not r_name and not r_email and not desc and not b_code:
+                # A row with no sender, receiver, email or branch is a blank/trailing
+                # row (stray text such as a leftover item description is ignored).
+                if not s_name and not r_name and not r_email and not b_code:
                     consecutive_empty += 1
                     if consecutive_empty >= 5:
                         break
