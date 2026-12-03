@@ -110,37 +110,87 @@ def test_destination_options_carry_the_branch_email(page, app, page_html, ids):
     assert 'data-email="branch.b@example.com"' in select
 
 
-@pytest.mark.parametrize('page', PAGES)
-def test_quick_select_matches_destination_by_branch_name(page, app, page_html, ids, client_for):
-    """Picking "DAMOH (MP)" in the quick-select must set Destination to DAMOH (MP),
-    even when that account's stored branch_id points at a different branch."""
-    from app import db
-    from app.models.branch import Branch
-    from app.models.user import User
 
-    import uuid
-    suffix = uuid.uuid4().hex[:6].upper()
-    with app.app_context():
-        damoh = Branch(branch_code=f'DQ{suffix}', name='DAMOH (MP)', is_active=True)
-        satna = Branch(branch_code=f'SQ{suffix}', name='SATNA', is_active=True)
-        db.session.add_all([damoh, satna])
-        db.session.flush()
-        account = User(name='DAMOH (MP)', username=f'damohqs{suffix.lower()}', role='manager',
-                       branch_id=satna.id, branch_name='DAMOH (MP)', branch_code=f'DQ{suffix}',
-                       email=f'damohqs{suffix.lower()}@example.com', is_active=True)
-        account.set_password('Test-pass-1234')
-        db.session.add(account)
-        db.session.commit()
-        damoh_id, satna_id = damoh.id, satna.id
+QUICK_SELECT_HARNESS = """
+const input = JSON.parse(require('fs').readFileSync(0, 'utf8'));
+const src = input.html;
+const start = src.indexOf('function selectReceiverUser(selectEl) {');
+const end = src.indexOf('// Auto-fill Sender Address from Source Branch selection');
+if (start < 0 || end < 0) throw new Error('selectReceiverUser not found');
+const els = {};
+function field(id) { els[id] = { value: '', style: {}, dataset: {} }; return els[id]; }
+function opt(o) {
+  return { value: o.value, text: o.text,
+           getAttribute: (n) => (o.attrs[n] !== undefined ? o.attrs[n] : null) };
+}
+const branchOpts = input.branchOptions.map(opt);
+els.receiverBranchSelect = { options: branchOpts, selectedIndex: 0, value: '' };
+field('receiverNameInput'); field('receiverPhoneInput');
+field('receiverEmailInput'); field('receiverAddressTextarea');
+global.document = {
+  getElementById: (id) => els[id] || null,
+  querySelector: () => null,
+};
+global.setTimeout = () => 0;
+eval(src.slice(start, end));
+const userSelect = { selectedIndex: 0, options: [opt(input.userOption)] };
+selectReceiverUser(userSelect);
+const b = els.receiverBranchSelect;
+console.log(JSON.stringify({
+  destination: b.options[b.selectedIndex].text,
+  destinationValue: b.options[b.selectedIndex].value,
+  address: els.receiverAddressTextarea.value,
+}));
+"""
 
+
+def _run_quick_select(html, user_name, user_branch_id, branch_options, branch_address):
+    node = shutil.which('node')
+    if not node:
+        pytest.skip('Node.js is needed to run the page script')
+    payload = {
+        'html': html,
+        'branchOptions': [
+            {'value': v, 'text': t, 'attrs': {'data-address': branch_address.get(v, ''),
+                                              'data-phone': '', 'data-email': '',
+                                              'data-state': 'Madhya Pradesh'}}
+            for v, t in branch_options
+        ],
+        'userOption': {'value': '999', 'text': user_name, 'attrs': {
+            'data-name': user_name, 'data-email': '', 'data-phone': '',
+            'data-branch': str(user_branch_id), 'data-department': '',
+            'data-address': ''}},
+    }
+    result = subprocess.run([node, '-e', QUICK_SELECT_HARNESS], input=json.dumps(payload),
+                            capture_output=True, text=True, encoding='utf-8', timeout=30, check=True)
+    return json.loads(result.stdout)
+
+
+@pytest.mark.parametrize('page', ['new'])
+def test_quick_select_destination_follows_the_picked_branch_name(page, page_html):
+    """Real case: 'SATNA (MP)' account whose stored branch_id points at MAIHAR.
+    Picking it must set Destination to SATNA (the branch it is named after),
+    not MAIHAR, and must use SATNA's address."""
     html = page_html(page)
-    # The option's visible text is the branch name; the harness is only needed to run
-    # selectReceiverUser, so assert the option we'd pick carries the right name.
-    select = re.search(r'<select id="receiver_user_select".*?</select>', html, re.S).group(0)
-    assert 'DAMOH (MP)' in select
-    assert f'data-branch="{satna_id}"' in select  # the stored (wrong) id is still there
+    branches = [('1', 'JAIPUR HO'), ('7', 'Satna'), ('9', 'Maihar')]
+    addresses = {'7': 'Satna address', '9': 'Maihar address'}
 
-    # Name-based matching in the page's JS is what makes the destination correct;
-    # verify the destination options list carries the right name to match against.
-    dest = re.search(r'<select name="receiver_branch_id".*?</select>', html, re.S).group(0)
-    assert f'value="{damoh_id}"' in dest and '>DAMOH (MP)</option>' in dest
+    after = _run_quick_select(html, 'SATNA (MP)', 9, branches, addresses)
+
+    assert after['destination'] == 'Satna'
+    assert after['destinationValue'] == '7'
+    assert after['address'] == 'Satna address'
+
+
+@pytest.mark.parametrize('page', ['new'])
+def test_quick_select_exact_name_match_still_wins(page, page_html):
+    """When the account name equals a branch name exactly, that branch is chosen
+    even though its stored branch_id points somewhere else."""
+    html = page_html(page)
+    branches = [('1', 'JAIPUR HO'), ('7', 'Satna'), ('9', 'Maihar')]
+    addresses = {'7': 'Satna address', '9': 'Maihar address'}
+
+    after = _run_quick_select(html, 'Maihar', 7, branches, addresses)
+
+    assert after['destination'] == 'Maihar'
+    assert after['address'] == 'Maihar address'
