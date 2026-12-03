@@ -266,6 +266,12 @@ def main():
             print("DRY RUN ONLY -- nothing saved. Re-run with --apply.")
             return
 
+        # Two passes: branch_code is unique, so move every changing branch to a
+        # temporary code first, then to its final code. This avoids a clash
+        # when one branch takes over a code another branch is giving up.
+        for b, _ in safe_plan:
+            b.branch_code = 'TMP%07d' % b.id
+        db.session.flush()
         for b, code in safe_plan:
             b.branch_code = code
         db.session.commit()
