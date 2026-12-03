@@ -315,7 +315,14 @@ def add_account():
         dept = db.session.get(Department, department_id)
         if dept:
             department_name = dept.name
-            
+
+    # Keep branch_name/branch_code in lockstep with branch_id: several pages
+    # (e.g. the "Quick Select Registered Receiver" dropdown on New Dispatch)
+    # display branch_name/branch_code but select the destination by branch_id.
+    # If those ever drift apart, the label shown no longer matches what gets
+    # selected.
+    branch_obj = db.session.get(Branch, branch_id) if branch_id else None
+
     user = User(
         username=username,
         name=name,
@@ -323,6 +330,8 @@ def add_account():
         phone=phone,
         role='manager' if role == 'branch_login' else role,
         branch_id=branch_id,
+        branch_name=branch_obj.name if branch_obj else '',
+        branch_code=branch_obj.branch_code if branch_obj else '',
         department_id=department_id,
         department_name=department_name,
         is_active=True
@@ -383,8 +392,19 @@ def edit_account(user_id):
     user.email = new_email
     user.phone = data.get('phone', user.phone)
     user.role = data.get('role', user.role)
-    user.branch_id = data.get('branch_id', type=int) or user.branch_id
-    
+    new_branch_id = data.get('branch_id', type=int) or user.branch_id
+    if new_branch_id != user.branch_id:
+        # Keep branch_name/branch_code in lockstep with branch_id: several
+        # pages (e.g. the "Quick Select Registered Receiver" dropdown on New
+        # Dispatch) display branch_name/branch_code but select the
+        # destination by branch_id. Leaving the old branch_name in place
+        # after a branch change makes that dropdown show one branch's name
+        # while it actually selects a different one.
+        new_branch = db.session.get(Branch, new_branch_id) if new_branch_id else None
+        user.branch_name = new_branch.name if new_branch else ''
+        user.branch_code = new_branch.branch_code if new_branch else ''
+        user.branch_id = new_branch_id
+
     # Update department details
     dept_id_val = data.get('department_id')
     if dept_id_val is not None:
@@ -404,7 +424,6 @@ def edit_account(user_id):
     # Update associated branch's address if provided
     branch_address = data.get('branch_address')
     if user.branch_id and branch_address is not None:
-        from app.models.branch import Branch
         branch = db.session.get(Branch, user.branch_id)
         if branch:
             branch.address = branch_address.strip()
