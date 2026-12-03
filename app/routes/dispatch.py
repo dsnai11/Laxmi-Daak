@@ -1119,7 +1119,10 @@ def bulk_dispatch():
                 flash('The spreadsheet is empty or has no data rows.', 'error')
                 return redirect(url_for('dispatch.bulk_dispatch'))
                 
-            headers = [str(h).strip().lower() for h in first_row if h is not None]
+            # Keep one entry per column, even for blank header cells. Dropping the
+            # blanks shifted every later header left, so values were read from
+            # the wrong column (e.g. "Item Description" came out empty).
+            headers = [str(h).strip().lower() if h is not None else '' for h in first_row]
             required_cols = [
                 "sender name", "receiver name", "receiver email", 
                 "receiver branch code", "item description"
