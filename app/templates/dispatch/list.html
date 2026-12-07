@@ -45,6 +45,12 @@
       <a href="{{ url_for('dispatch.dispatch_list') }}" style="color: var(--text-muted); font-size: 12px; text-decoration: none; margin-left: 8px;">Clear</a>
     </form>
     
+    <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <a href="{{ url_for('dispatch.pending_export') }}" class="btn" style="background: #fff; color: #d97706; border: 1px solid rgba(217,119,6,0.4); padding: 8px 16px; border-radius: 6px; font-size: 14px; text-decoration: none; display: inline-flex; align-items: center; gap: 6px;">
+        📥 Download Pending Excel
+      </a>
+    </div>
+
     {% if current_user.role in ('superadmin', 'manager') and current_user.has_permission('can_new_dispatch') %}
     <div>
       <a href="{{ url_for('dispatch.new_dispatch') }}" class="btn btn-primary" style="background: linear-gradient(135deg, #4f8ef7, #8b5cf6); border: none; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 14px; display: inline-flex; align-items: center; gap: 6px;">
