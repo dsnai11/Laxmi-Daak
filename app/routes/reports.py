@@ -5,6 +5,7 @@ from app.models.parcel import Parcel, STATUS_LABELS, get_user_parcel_filter
 from app.models.branch import Branch
 from app.models.scan_log import ScanLog
 from app.models.user import User
+from app.utils import branch_state
 from datetime import datetime, timedelta
 from sqlalchemy import false, func, or_, true
 import openpyxl
@@ -209,7 +210,7 @@ def export_excel():
         'Tracking Number', 'Status', 'Direction Type', 'Sender Name', 'Sender Email', 'Sender Phone', 'Sender Branch',
         'Receiver Name', 'Receiver Email', 'Receiver Phone', 'Destination Branch', 'Transfer Mode',
         'Courier Partner', 'Courier ID / AWB', 'Items / Description', 'Weight (kg)', 'Billing Amount (₹)', 
-        'Special Instructions', 'Dispatched At', 'Expected Due Date', 'Delivered At'
+        'Special Instructions', 'Dispatched At', 'Expected Due Date', 'Delivered At', 'State'
     ]
     ws.append(headers)
     
@@ -257,7 +258,8 @@ def export_excel():
             p.special_instructions or '—',
             p.dispatched_at.strftime('%Y-%m-%d %H:%M') if p.dispatched_at else '—',
             p.due_date.strftime('%Y-%m-%d') if p.due_date else '—',
-            p.delivered_at.strftime('%Y-%m-%d %H:%M') if p.delivered_at else '—'
+            p.delivered_at.strftime('%Y-%m-%d %H:%M') if p.delivered_at else '—',
+            branch_state(p.receiver_branch),
         ])
         
     # Auto adjust column widths

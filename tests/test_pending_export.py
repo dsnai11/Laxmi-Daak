@@ -22,3 +22,13 @@ def test_pending_export_lists_only_pending_and_in_transit(client_for, make_parce
     tracking = [row[0] for row in ws.iter_rows(min_row=2, values_only=True)]
     assert pending_tn in tracking and transit_tn in tracking
     assert delivered_tn not in tracking
+
+
+def test_pending_export_has_state_column(client_for, make_parcel):
+    make_parcel(status='pending')
+    r = client_for('manager_a').get('/dispatch/pending/export')
+    ws = openpyxl.load_workbook(io.BytesIO(r.data)).active
+    header = [c.value for c in ws[1]]
+    assert header[-1] == 'State'
+    state = ws.cell(row=2, column=len(header)).value
+    assert state == 'Rajasthan'  # seeded branch B is in Rajasthan
