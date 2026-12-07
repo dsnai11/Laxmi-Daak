@@ -1,3 +1,4 @@
+import re
 from datetime import datetime, timedelta
 
 IST_OFFSET = timedelta(hours=5, minutes=30)
@@ -13,9 +14,36 @@ def ist_today_start():
     return now_ist.replace(hour=0, minute=0, second=0, microsecond=0) - IST_OFFSET
 
 
+# State written in brackets at the end of a branch name, e.g. "AMRELI (GUJARAT)".
+_STATE_IN_NAME = {
+    'mp': 'Madhya Pradesh', 'madhya pradesh': 'Madhya Pradesh',
+    'raj': 'Rajasthan', 'rajasthan': 'Rajasthan',
+    'gujarat': 'Gujarat', 'guj': 'Gujarat',
+    'up': 'Uttar Pradesh', 'uttar pradesh': 'Uttar Pradesh',
+    'cg': 'Chhatisgarh', 'chhattisgarh': 'Chhatisgarh', 'chhatisgarh': 'Chhatisgarh',
+    'mh': 'Maharastra', 'maharashtra': 'Maharastra', 'maharastra': 'Maharastra',
+    'jharkhand': 'Jharkhand', 'jh': 'Jharkhand',
+    'delhi': 'Delhi', 'haryana': 'Haryana', 'hr': 'Haryana',
+    'punjab': 'Punjab', 'bihar': 'Bihar', 'karnataka': 'Karnataka',
+    'tamil nadu': 'Tamil Nadu', 'telangana': 'Telangana', 'andhra pradesh': 'Andhra Pradesh',
+    'uttarakhand': 'Uttarakhand', 'odisha': 'Odisha', 'west bengal': 'West Bengal',
+}
+
+
 def branch_state(branch):
-    """Full state name for a branch (e.g. 'MP' -> 'Madhya Pradesh'), or '' if unknown."""
-    if not branch or not branch.state:
+    """Full state name for a branch, or '' if unknown.
+
+    The state written in the branch name wins (e.g. "AMRELI (GUJARAT)" -> Gujarat,
+    "SATNA (MP)" -> Madhya Pradesh). Otherwise the branch's state field is used.
+    """
+    if not branch:
+        return ''
+    m = re.search(r'\(\s*([^()]+?)\s*\)\s*$', branch.name or '')
+    if m:
+        hit = _STATE_IN_NAME.get(m.group(1).strip().lower())
+        if hit:
+            return hit
+    if not branch.state:
         return ''
     return normalize_state_name(branch.state)
 
