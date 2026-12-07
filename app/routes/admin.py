@@ -73,6 +73,51 @@ def redirect_branches():
 def redirect_employees():
     return redirect(url_for('admin.accounts'))
 
+@admin_bp.route('/branches/export')
+@login_required
+@superadmin_required
+def export_branches():
+    """Excel download of every branch with its details."""
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from app.utils import branch_state
+
+    branches = Branch.query.order_by(Branch.branch_code.asc()).all()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "All Branches"
+    headers = ['Branch Code', 'Name', 'City', 'State', 'Address', 'Pincode', 'Phone', 'Email', 'Active']
+    ws.append(headers)
+    fill = PatternFill(start_color="0D1B2A", end_color="0D1B2A", fill_type="solid")
+    font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    for col in range(1, len(headers) + 1):
+        c = ws.cell(row=1, column=col)
+        c.fill = fill
+        c.font = font
+        c.alignment = Alignment(horizontal="center", vertical="center")
+    for b in branches:
+        ws.append([
+            b.branch_code, b.name, b.city or '', branch_state(b), b.address or '',
+            b.pincode or '', b.phone or '', b.email or '', 'Yes' if b.is_active else 'No',
+        ])
+    for col in ws.columns:
+        max_len = max(len(str(cell.value or '')) for cell in col)
+        ws.column_dimensions[openpyxl.utils.get_column_letter(col[0].column)].width = max(max_len + 3, 12)
+
+    from io import BytesIO
+    from datetime import datetime
+    out = BytesIO()
+    wb.save(out)
+    out.seek(0)
+    return send_file(
+        out,
+        as_attachment=True,
+        download_name=f"all_branches_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.xlsx",
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+
+
 @admin_bp.route('/branches/add', methods=['POST'])
 @login_required
 @superadmin_required
