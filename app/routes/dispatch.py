@@ -6,7 +6,7 @@ from app.models.department import Department
 from app.models.parcel import Parcel, generate_tracking_number, get_user_parcel_filter, user_can_manage_parcel, user_can_view_parcel
 from app.models.scan_log import ScanLog
 from app.models.user import User
-from app.utils import ist_today_start
+from app.utils import ist_today_start, branch_state
 from app.services.qr_service import generate_qr_code
 from app.services.email_service import send_dispatch_notification, send_dispatch_receiver_notification, send_dispatch_sender_confirmation, send_parcel_cancellation_notification
 from datetime import datetime
@@ -397,7 +397,7 @@ def pending_export():
     headers = [
         'Tracking Number', 'Status', 'Sender Name', 'Sender Phone', 'Sender Branch',
         'Receiver Name', 'Receiver Phone', 'Destination Branch', 'Current Location',
-        'Dispatched At', 'Due Date'
+        'Dispatched At', 'Due Date', 'State'
     ]
     ws.append(headers)
 
@@ -422,6 +422,7 @@ def pending_export():
             p.current_branch.name if p.current_branch else '',
             p.dispatched_at.strftime('%Y-%m-%d %H:%M') if p.dispatched_at else '',
             p.due_date.strftime('%Y-%m-%d') if p.due_date else '',
+            branch_state(p.receiver_branch),
         ])
 
     for col in ws.columns:
@@ -472,7 +473,7 @@ def overdue_export():
 
     headers = [
         'Tracking Number', 'Sender Name', 'Sender Phone', 'Receiver Name', 'Receiver Phone',
-        'Due Date', 'Days Overdue', 'Current Location', 'Status'
+        'Due Date', 'Days Overdue', 'Current Location', 'Status', 'State'
     ]
     ws.append(headers)
 
@@ -495,7 +496,8 @@ def overdue_export():
             p.due_date.strftime('%Y-%m-%d'),
             days_overdue,
             p.current_branch.name if p.current_branch else '',
-            p.status_label
+            p.status_label,
+            branch_state(p.receiver_branch),
         ])
 
     for col in ws.columns:

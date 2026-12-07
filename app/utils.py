@@ -13,6 +13,13 @@ def ist_today_start():
     return now_ist.replace(hour=0, minute=0, second=0, microsecond=0) - IST_OFFSET
 
 
+def branch_state(branch):
+    """Full state name for a branch (e.g. 'MP' -> 'Madhya Pradesh'), or '' if unknown."""
+    if not branch or not branch.state:
+        return ''
+    return normalize_state_name(branch.state)
+
+
 def normalize_state_name(state_str):
     """Normalize state abbreviations and spelling variations to clean, full names."""
     if not state_str:
