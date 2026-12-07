@@ -370,6 +370,78 @@ def overdue_list():
 
     return render_template('dispatch/overdue.html', parcels=parcels, overdue_count=overdue_count)
 
+@dispatch_bp.route('/pending/export')
+@login_required
+@permission_required('can_view_parcels')
+def pending_export():
+    """Excel download of every pending / in-transit parcel the user can see."""
+    import openpyxl
+    from openpyxl.styles import Font, PatternFill, Alignment
+    from io import BytesIO
+    from flask import send_file
+
+    query = Parcel.query.filter(
+        Parcel.status.in_(['pending', 'in_transit'])
+    ).filter((Parcel.is_archived == False) | (Parcel.is_archived == None))
+
+    scope = get_user_parcel_filter(current_user)
+    if scope is not None:
+        query = query.filter(scope)
+
+    parcels = query.order_by(Parcel.dispatched_at.desc()).all()
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "Pending Parcels"
+
+    headers = [
+        'Tracking Number', 'Status', 'Sender Name', 'Sender Phone', 'Sender Branch',
+        'Receiver Name', 'Receiver Phone', 'Destination Branch', 'Current Location',
+        'Dispatched At', 'Due Date'
+    ]
+    ws.append(headers)
+
+    header_fill = PatternFill(start_color="0D1B2A", end_color="0D1B2A", fill_type="solid")
+    header_font = Font(name="Calibri", size=11, bold=True, color="FFFFFF")
+    for col_num in range(1, len(headers) + 1):
+        cell = ws.cell(row=1, column=col_num)
+        cell.fill = header_fill
+        cell.font = header_font
+        cell.alignment = Alignment(horizontal="center", vertical="center")
+
+    for p in parcels:
+        ws.append([
+            p.tracking_number,
+            p.status_label,
+            p.sender_name,
+            p.sender_phone or '',
+            p.sender_branch.name if p.sender_branch else '',
+            p.receiver_name,
+            p.receiver_phone or '',
+            p.receiver_branch.name if p.receiver_branch else (p.receiver_branch_name or ''),
+            p.current_branch.name if p.current_branch else '',
+            p.dispatched_at.strftime('%Y-%m-%d %H:%M') if p.dispatched_at else '',
+            p.due_date.strftime('%Y-%m-%d') if p.due_date else '',
+        ])
+
+    for col in ws.columns:
+        max_len = max(len(str(cell.value or '')) for cell in col)
+        col_letter = openpyxl.utils.get_column_letter(col[0].column)
+        ws.column_dimensions[col_letter].width = max(max_len + 3, 12)
+
+    output = BytesIO()
+    wb.save(output)
+    output.seek(0)
+
+    filename = f"pending_parcels_{datetime.utcnow().strftime('%Y%m%d_%H%M%S')}.xlsx"
+    return send_file(
+        output,
+        as_attachment=True,
+        download_name=filename,
+        mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    )
+
+
 @dispatch_bp.route('/overdue/export')
 @login_required
 @permission_required('can_overdue')
