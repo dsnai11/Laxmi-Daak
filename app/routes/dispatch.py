@@ -217,7 +217,7 @@ def print_label(tracking_no):
     parcel = Parcel.query.filter_by(tracking_number=tracking_no).first_or_404()
     if not user_can_view_parcel(current_user, parcel):
         abort(403)
-    return render_template('dispatch/print_label.html', parcel=parcel)
+    return render_template('dispatch/print_label.html', parcel=parcel, company_name=current_app.config['COMPANY_NAME'])
 
 @dispatch_bp.route('/list')
 @login_required
