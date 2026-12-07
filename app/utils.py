@@ -38,6 +38,11 @@ def branch_state(branch):
     """
     if not branch:
         return ''
+    from app.branch_states import BRANCH_STATE_BY_KEY
+    base = re.sub(r'\([^)]*\)', '', (branch.name or '').lower())
+    base = re.sub(r'[^a-z0-9]', '', base)
+    if base in BRANCH_STATE_BY_KEY:
+        return BRANCH_STATE_BY_KEY[base]
     m = re.search(r'\(\s*([^()]+?)\s*\)\s*$', branch.name or '')
     if m:
         hit = _STATE_IN_NAME.get(m.group(1).strip().lower())
