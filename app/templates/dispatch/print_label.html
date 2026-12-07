@@ -81,7 +81,8 @@
   </div>
 
   <div class="label-card">
-    <div class="header">COURIER TRACKING LABEL</div>
+    <div class="header">{{ company_name|default("Courier Tracking") }}</div>
+    <div style="text-align:center; font-size:9px; margin-bottom:4px;">Courier Tracking Label</div>
     
     <div class="qr-code">
       <img src="{{ parcel.qr_code_path }}" alt="QR Code">
@@ -94,6 +95,7 @@
         <span class="route-label">From (Sender):</span><br>
         <span style="font-weight: bold; font-size: 12px;">{{ parcel.sender_name }}</span> 
         <span>({{ parcel.sender_branch.name if parcel.sender_branch else 'HQ' }}{% if parcel.sender_department_name %} / {{ parcel.sender_department_name }}{% endif %})</span><br>
+        <span style="white-space: pre-line; line-height: 1.3; display: block; margin-top: 2px; font-size: 10px;">{{ parcel.sender_address or '—' }}</span>
         {% if parcel.sender_phone %}
         <span style="display: block; margin-top: 2px;">Phone: <strong>{{ parcel.sender_phone }}</strong></span>
         {% endif %}
