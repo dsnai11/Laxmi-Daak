@@ -478,14 +478,14 @@ function selectReceiverUser(selectEl) {
           }
         }
 
-        if (!foundOpt && branchId) {
-          for (let i = 0; i < branchSelect.options.length; i++) {
-            if (String(branchSelect.options[i].value) === String(branchId)) {
-              branchSelect.selectedIndex = i;
-              foundOpt = branchSelect.options[i];
-              break;
-            }
-          }
+        // No fallback to the stored branch_id: when the account's name is not a
+        // branch in the list (e.g. "Anupgarh"), that id can point at a different
+        // branch and send parcels to the wrong place. Leave Destination empty so
+        // the user chooses it.
+        if (!foundOpt && name) {
+          branchSelect.selectedIndex = 0;
+          branchSelect.value = '';
+          alert('"' + name + '" naam ki branch list mein nahi mili. Destination Branch khud select karein.');
         }
 
         if (foundOpt) {

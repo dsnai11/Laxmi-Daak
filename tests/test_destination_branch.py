@@ -132,6 +132,7 @@ global.document = {
   querySelector: () => null,
 };
 global.setTimeout = () => 0;
+global.alert = () => {};
 eval(src.slice(start, end));
 const userSelect = { selectedIndex: 0, options: [opt(input.userOption)] };
 selectReceiverUser(userSelect);
@@ -194,3 +195,17 @@ def test_quick_select_exact_name_match_still_wins(page, page_html):
 
     assert after['destination'] == 'Maihar'
     assert after['address'] == 'Maihar address'
+
+
+@pytest.mark.parametrize('page', ['new'])
+def test_unknown_account_name_never_picks_its_stored_branch(page, page_html):
+    """Real case: account 'Anupgarh' has no branch of that name, but its stored branch_id
+    points at Ahilyanagar. Destination must stay empty, not become Ahilyanagar."""
+    html = page_html(page)
+    branches = [('', '-- Select Destination --'), ('1', 'JAIPUR HO'), ('9', 'Ahilyanagar')]
+    addresses = {'9': 'Ahilyanagar address'}
+
+    after = _run_quick_select(html, 'Anupgarh', 9, branches, addresses)
+
+    assert after['destinationValue'] == ''
+    assert after['address'] == ''
