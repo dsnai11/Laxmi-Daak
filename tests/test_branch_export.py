@@ -101,3 +101,19 @@ def test_reset_link_only_sent_to_lifc_address(app, client_for, monkeypatch):
     c.post('/forgot-password', data={'username': 'gmailreset'})
     c.post('/forgot-password', data={'username': 'lifcreset'})
     assert sent == ['person@lifc.in']
+
+
+def test_reset_works_when_office_email_is_typed(app, client_for, monkeypatch):
+    from app import db
+    from app.models.user import User
+    from app.routes import auth as auth_routes
+    sent = []
+    monkeypatch.setattr(auth_routes, 'send_password_reset_email', lambda **kw: sent.append(kw['to_email']))
+    with app.app_context():
+        u = User(name='Gaurav', username='gauravreset', email='gaurav.sharma@lifc.in', role='employee', is_active=True)
+        u.set_password('Test-pass-1234')
+        db.session.add(u)
+        db.session.commit()
+    c = app.test_client()
+    c.post('/forgot-password', data={'username': 'gaurav.sharma@lifc.in'})
+    assert sent == ['gaurav.sharma@lifc.in']
