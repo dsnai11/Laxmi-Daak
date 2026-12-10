@@ -82,3 +82,22 @@ def test_security_logs_show_only_last_30_days(app):
     html = c.get('/admin/security-logs').get_data(as_text=True)
     assert 'new_entry_xyz' in html or 'new' in html
     assert 'old_entry_xyz' not in html
+
+
+def test_reset_link_only_sent_to_lifc_address(app, client_for, monkeypatch):
+    from app import db
+    from app.models.user import User
+    from app.routes import auth as auth_routes
+    sent = []
+    monkeypatch.setattr(auth_routes, 'send_password_reset_email', lambda **kw: sent.append(kw['to_email']))
+    with app.app_context():
+        gm = User(name='Gmail User', username='gmailreset', email='person@gmail.com', role='employee', is_active=True)
+        gm.set_password('Test-pass-1234')
+        lf = User(name='Lifc User', username='lifcreset', email='person@lifc.in', role='employee', is_active=True)
+        lf.set_password('Test-pass-1234')
+        db.session.add_all([gm, lf])
+        db.session.commit()
+    c = app.test_client()
+    c.post('/forgot-password', data={'username': 'gmailreset'})
+    c.post('/forgot-password', data={'username': 'lifcreset'})
+    assert sent == ['person@lifc.in']

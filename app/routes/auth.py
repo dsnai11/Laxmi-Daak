@@ -197,7 +197,9 @@ def forgot_password():
         # We always show a generic message to prevent username scanning
         flash('If this username exists, a password reset link has been sent to the registered email address.', 'success')
         
-        if user and user.email:
+        # Reset links only go to company (@lifc.in) addresses. Any other address
+        # on the account (e.g. a personal Gmail) never receives a reset link.
+        if user and user.email and user.email.strip().lower().endswith('@lifc.in'):
             # Generate secure token
             token = secrets.token_urlsafe(32)
             user.reset_token = token
