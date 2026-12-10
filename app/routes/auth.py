@@ -193,6 +193,10 @@ def forgot_password():
         
         username = request.form.get('username', '').strip().lower()
         user = User.query.filter(func.lower(User.username) == username).first()
+        # Office e-mail typed instead of the login ID: find the account by its
+        # company e-mail (only @lifc.in addresses, same rule as the reset link).
+        if not user and username.endswith('@lifc.in'):
+            user = User.query.filter(func.lower(User.email) == username).first()
         
         # We always show a generic message to prevent username scanning
         flash('If this username exists, a password reset link has been sent to the registered email address.', 'success')
