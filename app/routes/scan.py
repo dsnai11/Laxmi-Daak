@@ -111,6 +111,13 @@ def process_scan():
     if parcel.status in ('query_raised', 'closed') and current_user.role != 'superadmin':
         return jsonify({'success': False, 'message': 'This parcel cannot be updated by scanning in its current state.'}), 400
 
+    # A scan by the destination branch completes the parcel: a receive or
+    # out-for-delivery scan there is recorded as delivered directly. Other
+    # branches' scans keep the parcel in transit.
+    if action in ('received', 'out_for_delivery') and current_user.branch_id \
+            and current_user.branch_id == parcel.receiver_branch_id:
+        action = 'delivered'
+
     # Any branch may log a hand-over (received / out for delivery), but closing
     # a parcel out as delivered, failed or returned needs the parcel to be in
     # the user's scope (sender, receiver or current branch, or personally theirs).

@@ -69,3 +69,18 @@ def test_user_lookup_is_exact_match(client_for):
     assert c.get('/api/users/lookup?email=b@example.com').status_code == 200
     assert c.get('/api/users/lookup?email=%25').status_code == 404
     assert c.get('/api/users/lookup?email=B@EXAMPLE.COM').status_code == 200
+
+
+def test_destination_branch_scan_delivers_directly(client_for, make_parcel, ids):
+    # make_parcel: receiver branch is B. A receive scan by B completes the parcel.
+    tn, _ = make_parcel()
+    r = scan(client_for('manager_b'), tn, 'received')
+    assert r.status_code == 200 and r.get_json()['new_status'] == 'delivered'
+    r = scan(client_for('manager_b'), tn, 'out_for_delivery')
+    assert r.get_json()['new_status'] == 'delivered'
+
+
+def test_other_branch_scan_stays_in_transit(client_for, make_parcel):
+    tn, _ = make_parcel()
+    r = scan(client_for('manager_c'), tn, 'out_for_delivery')
+    assert r.get_json()['new_status'] == 'in_transit'
