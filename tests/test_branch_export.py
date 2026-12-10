@@ -62,3 +62,23 @@ def test_accounts_page_shows_active_branch_count(app):
     html = c.get('/admin/accounts').get_data(as_text=True)
     assert 'Active Branches' in html
     assert 'inactive' in html
+
+
+def test_security_logs_show_only_last_30_days(app):
+    from app import db
+    from app.models.security_log import SecurityLog
+    from app.models.user import User
+    from datetime import datetime, timedelta
+    with app.app_context():
+        db.session.add(SecurityLog(action='old_entry_xyz', username='old', details='old', timestamp=datetime.utcnow() - timedelta(days=60)))
+        db.session.add(SecurityLog(action='new_entry_xyz', username='new', details='new', timestamp=datetime.utcnow()))
+        su = User.query.filter_by(username='super_cnt').first()
+        db.session.commit()
+        uid = su.id
+    c = app.test_client()
+    with c.session_transaction() as s:
+        s['_user_id'] = str(uid)
+        s['_fresh'] = True
+    html = c.get('/admin/security-logs').get_data(as_text=True)
+    assert 'new_entry_xyz' in html or 'new' in html
+    assert 'old_entry_xyz' not in html

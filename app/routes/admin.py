@@ -1102,7 +1102,9 @@ def security_logs():
     search = request.args.get('search', '').strip()
     action_filter = request.args.get('action', '').strip()
     
-    query = SecurityLog.query
+    # Only the last 30 days are shown; older entries stay in the database.
+    from datetime import datetime, timedelta
+    query = SecurityLog.query.filter(SecurityLog.timestamp >= datetime.utcnow() - timedelta(days=30))
     
     if action_filter:
         query = query.filter_by(action=action_filter)
@@ -1117,7 +1119,7 @@ def security_logs():
     logs = query.order_by(SecurityLog.timestamp.desc()).paginate(page=page, per_page=30, error_out=False)
     
     # Get distinct action types for filter dropdown
-    distinct_actions = [r[0] for r in db.session.query(SecurityLog.action).distinct().all()]
+    distinct_actions = [r[0] for r in db.session.query(SecurityLog.action).filter(SecurityLog.timestamp >= datetime.utcnow() - timedelta(days=30)).distinct().all()]
     
     return render_template('admin/security_logs.html', logs=logs, search=search, selected_action=action_filter, distinct_actions=distinct_actions)
 
