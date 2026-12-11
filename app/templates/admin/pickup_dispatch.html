@@ -54,7 +54,7 @@
             {% if parcel.receiver_branch %}
             <div style="font-size:12px;color:var(--text-secondary);">{{ parcel.receiver_branch.name }}</div>
             {% else %}
-            <div style="font-size:12px;color:var(--text-secondary);">{{ parcel.receiver_branch_name or 'Other Location' }}</div>
+            <div style="font-size:12px;color:var(--text-secondary);">{{ parcel.destination_name or 'Other Location' }}</div>
             {% endif %}
             {% if parcel.receiver_phone %}<div style="font-size:12px;color:var(--text-secondary);">{{ parcel.receiver_phone }}</div>{% endif %}
           </div>
