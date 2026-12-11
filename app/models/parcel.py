@@ -93,6 +93,14 @@ class Parcel(db.Model):
     
     # Relationships
     current_branch = db.relationship('Branch', foreign_keys=[current_branch_id], backref='current_parcels')
+
+    @property
+    def destination_name(self):
+        """Destination branch name as shown everywhere: the branch the parcel is linked to
+        (by id), falling back to the stored name only for custom destinations."""
+        if self.receiver_branch is not None:
+            return self.receiver_branch.name
+        return self.receiver_branch_name or ''
     creator = db.relationship('User', foreign_keys=[created_by])
     assigned_admin = db.relationship('User', foreign_keys=[assigned_admin_id])
     sender_department = db.relationship('Department', foreign_keys=[sender_department_id])

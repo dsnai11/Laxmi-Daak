@@ -75,7 +75,7 @@
             {% if p.receiver_branch %}
             <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">{{ p.receiver_branch.name }}</div>
             {% else %}
-            <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">{{ p.receiver_branch_name or 'Other Location' }}</div>
+            <div style="font-size:11px;color:var(--text-secondary);margin-top:2px;">{{ p.destination_name or 'Other Location' }}</div>
             {% endif %}
           </td>
           <td style="max-width:180px;">
